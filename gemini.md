@@ -33,7 +33,7 @@ CMD [ "python", "app/server.py" ]
 mis logs...
 
 ```log
-luis122448@orange-001:/var/www/api-sql-reports/data-ingestor-python$ sudo docker-compose up --build --force-recreate --no-deps -d
+user@host:~/api-sql-report$ sudo docker-compose up --build --force-recreate --no-deps -d
 [sudo] password for luis122448: 
 WARN[0000] Docker Compose is configured to build using Bake, but buildx isn't installed 
 [+] Building 11.5s (19/19) FINISHED                                                                                                                             docker:default
@@ -65,10 +65,10 @@ WARN[0000] Docker Compose is configured to build using Bake, but buildx isn't in
 [+] Running 2/2
  ! app Published ports are discarded when using host network mode                                                                                                         0.1s 
  ✔ Container data-ingestor-python                                 Started                                                                                                 0.9s 
-luis122448@orange-001:/var/www/api-sql-reports/data-ingestor-python$ sudo docker ps
+user@host:~/api-sql-report$ sudo docker ps
 CONTAINER ID   IMAGE                      COMMAND                  CREATED          STATUS          PORTS     NAMES
 52910d69d0a5   data-ingestor-python-app   "python app/server.py"   36 seconds ago   Up 34 seconds             data-ingestor-python
-luis122448@orange-001:/var/www/api-sql-reports/data-ingestor-python$ sudo docker logs 52910d69d0a5
+user@host:~/api-sql-report$ sudo docker logs 52910d69d0a5
 INFO:     Will watch for changes in these directories: ['/opt']
 INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
 INFO:     Started reloader process [1] using StatReload
@@ -86,7 +86,7 @@ INFO:scheduling.scheduler:Scheduled daily cleanup for old scheduler logs at 04:0
 INFO:apscheduler.scheduler:Adding job tentatively -- it will be properly scheduled when the scheduler starts
 INFO:scheduling.scheduler:Scheduled daily cleanup for old Minio objects at 05:00 AM.
 INFO:scheduling.scheduler:Updating scheduled jobs from Oracle configuration...
-luis122448@orange-001:/var/www/api-sql-reports/data-ingestor-python$ 
+user@host:~/api-sql-report$ 
 ```
 
 pero cuando lo despliego en kubernetes con este deployment
@@ -199,7 +199,7 @@ spec:
 falla con el siguiente error:
 
 ```log
-(.venv) luis122448@dev-003:/var/www/api-sql-reports/data-ingestor-python$ kubectl logs data-ingestor-python-755f4b9848-f4qgs -n api-sql-reports
+(.venv) user@host:~/api-sql-report$ kubectl logs data-ingestor-python-755f4b9848-f4qgs -n api-sql-reports
 Defaulted container "data-ingestor-python" out of: data-ingestor-python, openvpn-client (init)
 INFO:     Will watch for changes in these directories: ['/opt']
 INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
@@ -256,7 +256,7 @@ Traceback (most recent call last):
   File "src/oracledb/impl/thick/utils.pyx", line 474, in oracledb.thick_impl._raise_from_info
 oracledb.exceptions.DatabaseError: DPI-1047: Cannot locate a 64-bit Oracle Client library: "/opt/oracle_home/instantclient/libclntsh.so: cannot open shared object file: No such file or directory". See https://python-oracledb.readthedocs.io/en/latest/user_guide/initialization.html for help
 Help: https://python-oracledb.readthedocs.io/en/latest/user_guide/troubleshooting.html#dpi-1047
-(.venv) luis122448@dev-003:/var/www/api-sql-reports/data-ingestor-python$ 
+(.venv) user@host:~/api-sql-report$ 
 ```
 
 Esto se esta deplegando en un arquitectura ARM64, pero justamente el Docker Compose que te comente al incio se realiza sibre en orangepi, a si de igual forma deberia funcionar.., ademas el script install-instantclient.sh, captura ambas logicas de arquitectura
@@ -306,7 +306,7 @@ export DPI_DEBUG_LEVEL=64
 pero no entiendo, porque cuando se compila y des hacer pull esa imagen en arm64, se instala las librerias x86-64, osea de amd64, en ves de arm64 como lo muestra este log
 
 ```log
-(.venv) luis122448@dev-003:/var/www/api-sql-reports/data-ingestor-python$ kubectl exec -it data-ingestor-python-74547f545f-vxbp4 -n api-sql-reports -- /bin/bash
+(.venv) user@host:~/api-sql-report$ kubectl exec -it data-ingestor-python-74547f545f-vxbp4 -n api-sql-reports -- /bin/bash
 Defaulted container "data-ingestor-python" out of: data-ingestor-python, openvpn-client (init)
 root@data-ingestor-python-74547f545f-vxbp4:/opt# ldd /opt/oracle_home/instantclient/libclntsh.so.23.1
         not a dynamic executable
@@ -351,11 +351,11 @@ mira, cuando lo desplegue en docker as salia, cuando lo despliego con docker com
 
 ```log
 Processing triggers for libc-bin (2.36-9+deb12u10) ...
-root@orange-001:/opt# file /opt/oracle_home/instantclient/libclntsh.so
+root@container:/opt# file /opt/oracle_home/instantclient/libclntsh.so
 /opt/oracle_home/instantclient/libclntsh.so: symbolic link to libclntsh.so.23.1
-root@orange-001:/opt# file /opt/oracle_home/instantclient/libnnz.so
+root@container:/opt# file /opt/oracle_home/instantclient/libnnz.so
 /opt/oracle_home/instantclient/libnnz.so: ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV), dynamically linked, BuildID[sha1]=073b4b410c676e726f88406ee9cc8b0f03968823, not stripped
-root@orange-001:/opt# 
+root@container:/opt# 
 ```
 
 las imagenes se contruyen con este script para ambar arquitecturas
